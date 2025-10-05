@@ -1,0 +1,53 @@
+services:
+
+  cells:
+    image: docker.io/pydio/cells:4.4.15
+    restart: unless-stopped
+    ports:
+      - 8080:8080
+    volumes:
+      - cellsdir:/var/cells
+      - data:/var/cells/data
+    depends_on:
+      - mysql
+
+  mysql:
+    image: docker.io/library/mysql:8
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: P@ssw0rd
+      MYSQL_DATABASE: cells
+      MYSQL_USER: pydio
+      MYSQL_PASSWORD: P@ssw0rd
+    command: [mysqld, --character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    # ports:
+    #  - '4306:3306'
+    volumes:
+      - mysqldir:/var/lib/mysql
+
+  collabora:
+    image: docker.io/collabora/code:22.05.10.1.1
+    container_name: collabora
+    restart: unless-stopped
+    ports:
+      - 9980:9980
+    environment:
+      - DONT_GEN_SSL_CERT=true
+      - aliasgroup1=https://192.168.0.102:8080
+      - VIRTUAL_PROTO=http
+      - VIRTUAL_PORT=9980
+      - VIRTUAL_HOST=192.168.0.102
+      - extra_params=--o:ssl.enable=false --o:ssl.termination=true --o:user_interface.mode=compact --o:net.proto=IPv4 --o:logging.level=warning
+    cap_add:
+      - MKNOD
+      - SYS_CHROOT
+      - SYS_ADMIN
+    tty: true
+    volumes:
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+
+volumes:
+    data: 
+    cellsdir: 
+    mysqldir: 
